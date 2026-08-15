@@ -23,16 +23,32 @@
       </div>
     </header>
 
-    <!-- 搜索框 -->
-    <div class="search-wrap">
-      <input id="searchInput" type="text" data-i18n-ph="searchPlaceholder"
-             placeholder="搜索名称或网址…">
+    <!-- Tab 切换 -->
+    <div class="tabs">
+      <button id="tabCodes" class="tab active" data-i18n="tabCodes">验证码</button>
+      <button id="tabRecovery" class="tab" data-i18n="tabRecovery">恢复代码</button>
     </div>
 
-    <!-- 验证码列表 -->
-    <main id="list" class="list"></main>
-    <div id="emptyState" class="empty" data-i18n="emptyState">
-      🗝️ 还没有验证码<br>点右上角「＋」添加第一条
+    <!-- 验证码视图 -->
+    <div id="viewCodes">
+      <div class="search-wrap">
+        <input id="searchInput" type="text" data-i18n-ph="searchPlaceholder"
+               placeholder="搜索名称或网址…">
+      </div>
+
+      <!-- 验证码列表 -->
+      <main id="list" class="list"></main>
+      <div id="emptyState" class="empty" data-i18n="emptyState">
+        🗝️ 还没有验证码<br>点右上角「＋」添加第一条
+      </div>
+    </div>
+
+    <!-- 恢复代码视图 -->
+    <div id="viewRecovery" hidden>
+      <main id="recoveryList" class="list"></main>
+      <div id="recoveryEmpty" class="empty" data-i18n="recoveryEmpty">
+        🔑 还没有恢复代码<br>点「＋」保存一些
+      </div>
     </div>
 
     <!-- 底部工具栏 -->
@@ -95,6 +111,31 @@
         <div class="modal-foot">
           <button class="btn btn-primary" id="btnSave" data-i18n="save">保存</button>
           <button class="btn" data-close="dialogAdd" data-i18n="cancel">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 添加恢复代码弹窗 -->
+    <div id="dialogRecovery" class="modal-overlay" hidden>
+      <div class="modal">
+        <div class="modal-head">
+          <span data-i18n="addRecoveryTitle">添加恢复代码</span>
+          <button class="modal-close ghost-btn icon" data-close="dialogRecovery">✕</button>
+        </div>
+        <div class="modal-body">
+          <label class="field">
+            <span data-i18n="fieldRecoveryName">服务</span>
+            <input id="inRecoveryName" type="text" data-i18n-ph="recoveryNamePh" placeholder="例如 GitHub">
+          </label>
+          <label class="field">
+            <span data-i18n="fieldRecoveryCodes">恢复代码</span>
+            <textarea id="inRecoveryCodes" rows="4" data-i18n-ph="recoveryCodesPh"
+                      placeholder="在这里粘贴恢复代码"></textarea>
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-primary" id="btnSaveRecovery" data-i18n="save">保存</button>
+          <button class="btn" data-close="dialogRecovery" data-i18n="cancel">取消</button>
         </div>
       </div>
     </div>

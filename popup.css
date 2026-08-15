@@ -66,6 +66,26 @@ body {
 .ghost-btn:hover { border-color: var(--accent); color: var(--accent); box-shadow: var(--glow); }
 .ghost-btn.icon { padding: 5px 9px; font-size: 13px; }
 
+/* ── Tab 切换 ── */
+.tabs {
+  display: flex; gap: 4px; padding: 10px 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  flex: 1; background: transparent; color: var(--muted);
+  border: none; border-bottom: 2px solid transparent;
+  padding: 8px 0; font-size: 13px; cursor: pointer; transition: all 0.15s;
+}
+.tab:hover { color: var(--text); }
+.tab.active {
+  color: var(--accent2); border-bottom-color: var(--accent2);
+  font-weight: 700;
+}
+
+/* ── 恢复代码条目 ── */
+.recovery-item { cursor: pointer; }
+.recovery-item .meta { font-family: "Consolas", monospace; }
+
 /* ── 搜索 ── */
 .search-wrap { padding: 10px 14px 6px; }
 #searchInput {

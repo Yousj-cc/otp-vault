@@ -41,6 +41,15 @@ const I18N = {
     qrTip: 'Scan with your authenticator app to migrate',
     scanFailed: 'QR not recognized',
     scanNoOtp: 'QR has no otpauth key',
+    tabCodes: 'Codes',
+    tabRecovery: 'Recovery',
+    recoveryEmpty: '🔑 No recovery codes yet\nClick ＋ to save some',
+    addRecoveryTitle: 'Add Recovery Code',
+    fieldRecoveryName: 'Service',
+    fieldRecoveryCodes: 'Recovery Codes',
+    recoveryNamePh: 'e.g. GitHub',
+    recoveryCodesPh: 'Paste recovery codes here',
+    copiedCodes: 'Recovery codes copied',
   },
   zh: {
     appTitle: 'OTP Vault',
@@ -77,6 +86,15 @@ const I18N = {
     qrTip: '用手机验证器 App 扫描此码，即可迁移到手机',
     scanFailed: '二维码识别失败',
     scanNoOtp: '二维码里没有 otpauth 密钥',
+    tabCodes: '验证码',
+    tabRecovery: '恢复代码',
+    recoveryEmpty: '🔑 还没有恢复代码\n点「＋」保存一些',
+    addRecoveryTitle: '添加恢复代码',
+    fieldRecoveryName: '服务',
+    fieldRecoveryCodes: '恢复代码',
+    recoveryNamePh: '例如 GitHub',
+    recoveryCodesPh: '在这里粘贴恢复代码',
+    copiedCodes: '恢复代码已复制',
   },
 };
 
@@ -99,6 +117,7 @@ function applyI18n() {
 }
 
 /* ── storage ── */
+const STORAGE_RECOVERY = 'otp_vault_recovery';
 function loadItems() {
   return new Promise(resolve => {
     chrome.storage.local.get(STORAGE_KEY, r => resolve(r[STORAGE_KEY] || []));
@@ -107,6 +126,16 @@ function loadItems() {
 function saveItems(items) {
   return new Promise(resolve => {
     chrome.storage.local.set({ [STORAGE_KEY]: items }, resolve);
+  });
+}
+function loadRecovery() {
+  return new Promise(resolve => {
+    chrome.storage.local.get(STORAGE_RECOVERY, r => resolve(r[STORAGE_RECOVERY] || []));
+  });
+}
+function saveRecovery(list) {
+  return new Promise(resolve => {
+    chrome.storage.local.set({ [STORAGE_RECOVERY]: list }, resolve);
   });
 }
 function loadLang() {
@@ -122,6 +151,8 @@ function saveLang(l) {
 const listEl = document.getElementById('list');
 const emptyEl = document.getElementById('emptyState');
 let items = [];
+let recoveryItems = [];
+let currentTab = 'codes';
 let editingId = null;
 let confirmCallback = null;
 
@@ -181,6 +212,71 @@ async function render() {
 
   emptyEl.hidden = filtered.length > 0;
   listEl.hidden = filtered.length === 0;
+}
+
+/* ── 恢复代码渲染 ── */
+const recoveryListEl = document.getElementById('recoveryList');
+const recoveryEmptyEl = document.getElementById('recoveryEmpty');
+
+function renderRecovery() {
+  recoveryListEl.innerHTML = '';
+  for (const rc of recoveryItems) {
+    const div = document.createElement('div');
+    div.className = 'item recovery-item';
+    div.dataset.id = rc.id;
+    div.innerHTML = `
+      <div class="info">
+        <div class="name"></div>
+        <div class="meta"></div>
+      </div>
+      <button class="del" title="Delete">✕</button>
+    `;
+    div.querySelector('.name').textContent = rc.name;
+    div.querySelector('.meta').textContent = rc.codes.split(/\s+/).filter(Boolean).length + ' codes';
+    div.addEventListener('click', () => copyRecovery(rc));
+    div.querySelector('.del').addEventListener('click', (e) => {
+      e.stopPropagation();
+      askDeleteRecovery(rc);
+    });
+    recoveryListEl.appendChild(div);
+  }
+  recoveryEmptyEl.hidden = recoveryItems.length > 0;
+  recoveryListEl.hidden = recoveryItems.length === 0;
+}
+
+async function copyRecovery(rc) {
+  try {
+    await navigator.clipboard.writeText(rc.codes);
+    showToast(`${t('copiedCodes')}`);
+  } catch (e) {
+    showToast('Copy failed');
+  }
+}
+
+function askDeleteRecovery(rc) {
+  document.getElementById('confirmText').textContent = t('confirmDel');
+  document.getElementById('dialogConfirm').hidden = false;
+  confirmCallback = async () => {
+    recoveryItems = recoveryItems.filter(x => x.id !== rc.id);
+    await saveRecovery(recoveryItems);
+    renderRecovery();
+    showToast(t('deleted'));
+  };
+}
+
+/* ── Tab 切换 ── */
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tabCodes').classList.toggle('active', tab === 'codes');
+  document.getElementById('tabRecovery').classList.toggle('active', tab === 'recovery');
+  document.getElementById('viewCodes').hidden = tab !== 'codes';
+  document.getElementById('viewRecovery').hidden = tab !== 'recovery';
+  // 底部按钮只在验证码页显示导入导出
+  const exportBtn = document.getElementById('btnExport');
+  const importBtn = document.getElementById('btnImport');
+  const showTools = tab === 'codes';
+  exportBtn.style.display = showTools ? '' : 'none';
+  importBtn.style.display = showTools ? '' : 'none';
 }
 
 async function updateItemCode(div, it) {
@@ -433,13 +529,39 @@ function showToast(msg) {
 }
 
 /* ── 事件绑定 ── */
-document.getElementById('btnAdd').addEventListener('click', openAdd);
+document.getElementById('btnAdd').addEventListener('click', () => {
+  if (currentTab === 'recovery') {
+    document.getElementById('inRecoveryName').value = '';
+    document.getElementById('inRecoveryCodes').value = '';
+    document.getElementById('dialogRecovery').hidden = false;
+  } else {
+    openAdd();
+  }
+});
+document.getElementById('tabCodes').addEventListener('click', () => switchTab('codes'));
+document.getElementById('tabRecovery').addEventListener('click', () => switchTab('recovery'));
+document.getElementById('btnSaveRecovery').addEventListener('click', async () => {
+  const name = document.getElementById('inRecoveryName').value.trim();
+  const codes = document.getElementById('inRecoveryCodes').value.trim();
+  if (!name) { showToast(t('secretRequired')); return; }
+  if (!codes) { showToast(t('importEmpty')); return; }
+  recoveryItems.push({
+    id: 'rc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+    name,
+    codes,
+  });
+  await saveRecovery(recoveryItems);
+  document.getElementById('dialogRecovery').hidden = true;
+  renderRecovery();
+  showToast(t('saved'));
+});
 document.getElementById('btnClose').addEventListener('click', () => window.close());
 document.getElementById('langBtn').addEventListener('click', async () => {
   lang = lang === 'zh' ? 'en' : 'zh';
   await saveLang(lang);
   applyI18n();
   render();
+  renderRecovery();
 });
 document.getElementById('searchInput').addEventListener('input', render);
 document.querySelectorAll('[data-close]').forEach(btn => {
@@ -457,5 +579,8 @@ document.querySelectorAll('.modal-overlay').forEach(ov => {
   lang = await loadLang();
   applyI18n();
   items = await loadItems();
+  recoveryItems = await loadRecovery();
   render();
+  renderRecovery();
+  switchTab('codes');
 })();
