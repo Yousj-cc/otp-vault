@@ -41,7 +41,6 @@ const I18N = {
     qrTip: 'Scan with your authenticator app to migrate',
     scanFailed: 'QR not recognized',
     scanNoOtp: 'QR has no otpauth key',
-    currentSite: 'Current site',
   },
   zh: {
     appTitle: 'OTP Vault',
@@ -78,7 +77,6 @@ const I18N = {
     qrTip: '用手机验证器 App 扫描此码，即可迁移到手机',
     scanFailed: '二维码识别失败',
     scanNoOtp: '二维码里没有 otpauth 密钥',
-    currentSite: '当前网站',
   },
 };
 
@@ -142,30 +140,18 @@ function ringSvg(fraction, sec) {
 
 async function render() {
   const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
-  const currentHost = await getCurrentHost();
 
-  let filtered = items.filter(it =>
+  const filtered = items.filter(it =>
     !keyword ||
     (it.name || '').toLowerCase().includes(keyword) ||
     (it.issuer || '').toLowerCase().includes(keyword)
   );
-
-  // 当前网站匹配的排最前，其余保持原顺序
-  if (currentHost) {
-    filtered = [...filtered].sort((a, b) => {
-      const am = matchesHost(a, currentHost) ? 1 : 0;
-      const bm = matchesHost(b, currentHost) ? 1 : 0;
-      return bm - am;
-    });
-  }
 
   listEl.innerHTML = '';
   for (const it of filtered) {
     const div = document.createElement('div');
     div.className = 'item';
     div.dataset.id = it.id;
-    const isCurrent = currentHost && matchesHost(it, currentHost);
-    if (isCurrent) div.classList.add('current-site');
     div.innerHTML = `
       <div class="ring">${ringSvg(0, 30)}</div>
       <div class="info">
@@ -177,11 +163,9 @@ async function render() {
       <button class="del" title="Delete">✕</button>
     `;
     div.querySelector('.name').textContent = it.name;
-    const metaText = it.issuer
+    div.querySelector('.meta').textContent = it.issuer
       ? `${it.issuer} · ${it.algorithm.replace('SHA-', 'SHA')} · ${it.digits}位`
       : `${it.algorithm.replace('SHA-', 'SHA')} · ${it.digits}位`;
-    div.querySelector('.meta').textContent = isCurrent
-      ? `${t('currentSite')} · ${metaText}` : metaText;
     div.addEventListener('click', () => copyCode(it, div));
     div.querySelector('.qr').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -197,45 +181,6 @@ async function render() {
 
   emptyEl.hidden = filtered.length > 0;
   listEl.hidden = filtered.length === 0;
-}
-
-/* ── 当前网站识别 ── */
-function getCurrentHost() {
-  return new Promise(resolve => {
-    try {
-      chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
-        if (chrome.runtime.lastError || !tabs || !tabs[0] || !tabs[0].url) {
-          resolve('');
-          return;
-        }
-        try {
-          resolve(new URL(tabs[0].url).hostname.toLowerCase());
-        } catch (e) {
-          resolve('');
-        }
-      });
-    } catch (e) {
-      resolve('');
-    }
-  });
-}
-
-function matchesHost(it, host) {
-  if (!host) return false;
-  // 用名称/issuer 的域名部分去匹配当前 host
-  const candidates = [it.issuer, it.name].filter(Boolean).map(s => s.toLowerCase());
-  const hostCore = host.replace(/^www\./, '').split('.')[0];
-  for (const c of candidates) {
-    if (!c) continue;
-    // 直接包含关系：host 含名称，或名称含 host 主域名
-    if (host.includes(c) || c.includes(host) || c.includes(hostCore) || hostCore.includes(c)) {
-      return true;
-    }
-    // 特殊：GitHub → github.com 这类常见服务名
-    if (c === 'github' && hostCore === 'github') return true;
-    if (c === 'gitlab' && hostCore === 'gitlab') return true;
-  }
-  return false;
 }
 
 async function updateItemCode(div, it) {

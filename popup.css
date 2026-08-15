@@ -90,14 +90,6 @@ body {
 }
 .item:hover { background: var(--card-hover); border-color: var(--accent); }
 
-/* 当前网站匹配高亮 */
-.item.current-site {
-  border-color: var(--accent2);
-  background: linear-gradient(90deg, rgba(0,212,255,0.14), var(--card));
-  box-shadow: inset 3px 0 0 var(--accent2);
-}
-.item.current-site .name { color: var(--accent2); }
-
 .item .ring {
   flex: 0 0 auto; width: 40px; height: 40px; position: relative;
 }

@@ -20,7 +20,6 @@
   "permissions": [
     "storage",
     "clipboardWrite",
-    "clipboardRead",
-    "tabs"
+    "clipboardRead"
   ]
 }
