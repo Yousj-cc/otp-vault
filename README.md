@@ -79,3 +79,12 @@ MIT
 
 > 两个库均为原样引入，未修改。TOTP 算法为自研（Web Crypto + RFC 6238）。
 
+---
+
+## 💐 致谢 / Acknowledgments
+
+- 感谢 [youbl/2fa-otp-extension](https://github.com/youbl/2fa-otp-extension) 提供的灵感与参考
+- 感谢 **DeepSeek Harness**（deepseek-v4-pro）全程协助设计、开发、测试与打包
+- 感谢 jsQR 与 qrcodejs 的开源作者
+
+
