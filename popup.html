@@ -1,0 +1,139 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>OTP Vault</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- 顶部栏 -->
+    <header class="header">
+      <div class="brand">
+        <div class="logo">🔐</div>
+        <div>
+          <div class="brand-title" data-i18n="appTitle">OTP Vault</div>
+          <div class="brand-sub" data-i18n="appSub">验证码保险库</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="langBtn" class="ghost-btn" title="Switch language">中文</button>
+        <button id="btnClose" class="ghost-btn icon" title="Close">✕</button>
+      </div>
+    </header>
+
+    <!-- 搜索框 -->
+    <div class="search-wrap">
+      <input id="searchInput" type="text" data-i18n-ph="searchPlaceholder"
+             placeholder="搜索名称或网址…">
+    </div>
+
+    <!-- 验证码列表 -->
+    <main id="list" class="list"></main>
+    <div id="emptyState" class="empty" data-i18n="emptyState">
+      🗝️ 还没有验证码<br>点右上角「＋」添加第一条
+    </div>
+
+    <!-- 底部工具栏 -->
+    <footer class="footer">
+      <button id="btnAdd" class="fab" title="Add">＋</button>
+      <div class="footer-btns">
+        <button id="btnExport" class="ghost-btn" data-i18n="export">导出</button>
+        <button id="btnImport" class="ghost-btn" data-i18n="import">导入</button>
+      </div>
+    </footer>
+
+    <!-- 添加/编辑 弹窗 -->
+    <div id="dialogAdd" class="modal-overlay" hidden>
+      <div class="modal">
+        <div class="modal-head">
+          <span id="addTitle" data-i18n="addTitle">添加验证码</span>
+          <button class="modal-close ghost-btn icon" data-close="dialogAdd">✕</button>
+        </div>
+        <div class="modal-body">
+          <label class="field">
+            <span data-i18n="fieldLabel">名称</span>
+            <input id="inLabel" type="text" data-i18n-ph="labelPh" placeholder="例如 GitHub">
+          </label>
+          <label class="field">
+            <span data-i18n="fieldSecret">密钥 (Secret)</span>
+            <textarea id="inSecret" rows="2" data-i18n-ph="secretPh"
+                      placeholder="粘贴 base32 密钥，或直接粘贴 otpauth:// 链接自动识别"></textarea>
+          </label>
+          <div class="qr-scan-row">
+            <button id="btnScanQr" class="btn btn-scan" data-i18n="scanQr">📷 识别二维码</button>
+            <span id="scanHint" class="scan-hint" data-i18n="scanHint">选择含 otpauth 二维码的图片，自动填入</span>
+            <input id="fileSelect" type="file" accept="image/*" hidden>
+            <canvas id="scanCanvas" hidden></canvas>
+          </div>
+          <details class="advanced">
+            <summary data-i18n="advanced">高级选项</summary>
+            <div class="adv-grid">
+              <label class="field">
+                <span data-i18n="fieldAlgo">算法</span>
+                <select id="inAlgo">
+                  <option value="SHA-1">SHA-1</option>
+                  <option value="SHA-256">SHA-256</option>
+                  <option value="SHA-512">SHA-512</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="fieldDigits">位数</span>
+                <select id="inDigits">
+                  <option value="6">6</option>
+                  <option value="8">8</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="fieldPeriod">周期(秒)</span>
+                <input id="inPeriod" type="number" value="30" min="1" max="300">
+              </label>
+            </div>
+          </details>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-primary" id="btnSave" data-i18n="save">保存</button>
+          <button class="btn" data-close="dialogAdd" data-i18n="cancel">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 确认弹窗 -->
+    <div id="dialogConfirm" class="modal-overlay" hidden>
+      <div class="modal small">
+        <div class="modal-body">
+          <p id="confirmText" data-i18n="confirmDel">确定删除这条验证码吗？此操作不可恢复。</p>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-danger" id="btnConfirmYes" data-i18n="yes">删除</button>
+          <button class="btn" data-close="dialogConfirm" data-i18n="cancel">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 复制成功提示 -->
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- 二维码展示弹窗 -->
+    <div id="dialogQr" class="modal-overlay" hidden>
+      <div class="modal small">
+        <div class="modal-head">
+          <span data-i18n="qrTitle">二维码</span>
+          <button class="modal-close ghost-btn icon" data-close="dialogQr">✕</button>
+        </div>
+        <div class="modal-body qr-body">
+          <div id="qrBox" class="qr-box"></div>
+          <div id="qrName" class="qr-name"></div>
+          <div class="qr-tip" data-i18n="qrTip">用手机验证器 App 扫描此码，即可迁移到手机</div>
+        </div>
+      </div>
+    </div>
+
+    <script src="jsQR.js"></script>
+    <script src="qrcode.min.js"></script>
+    <script src="otp.js"></script>
+    <script src="popup.js"></script>
+  </div>
+</body>
+</html>
