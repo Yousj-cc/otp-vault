@@ -6,6 +6,14 @@ A dependency-free, build-free 2FA code generator Chrome extension with a cyberpu
 
 ---
 
+## 📸 预览 / Preview
+
+| 验证码列表 | 恢复代码 | 添加验证码 |
+|-----------|---------|-----------|
+| ![验证码列表](docs/preview-list.png) | ![恢复代码](docs/preview-codes.png) | ![添加](docs/preview-add.png) |
+
+---
+
 ## ✨ 特性 / Features
 
 - 🔐 **离线生成验证码**：纯本地计算，密钥不上传，不联网
