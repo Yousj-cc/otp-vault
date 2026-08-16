@@ -149,6 +149,14 @@ body {
 .item:hover .qr { visibility: visible; }
 .item .qr:hover { color: var(--accent2); background: rgba(0,212,255,0.12); }
 
+.item .edit {
+  flex: 0 0 auto; background: transparent; border: none; color: var(--muted);
+  font-size: 15px; cursor: pointer; padding: 4px 6px; border-radius: 6px;
+  transition: all 0.15s; visibility: hidden; line-height: 1;
+}
+.item:hover .edit { visibility: visible; }
+.item .edit:hover { color: var(--accent); background: rgba(255,179,71,0.12); }
+
 /* 复制时的闪烁 */
 .item.copied { border-color: var(--ok); box-shadow: 0 0 14px rgba(63,185,80,0.4); }
 .item.copied .code { color: var(--ok); text-shadow: 0 0 10px rgba(63,185,80,0.6); }

@@ -14,6 +14,9 @@ const I18N = {
     export: 'Export',
     import: 'Import',
     addTitle: 'Add Code',
+    editTitle: 'Edit Code',
+    editRecoveryTitle: 'Edit Recovery Code',
+    edit: 'Edit',
     fieldLabel: 'Name',
     labelPh: 'e.g. GitHub',
     fieldSecret: 'Secret',
@@ -59,6 +62,9 @@ const I18N = {
     export: '导出',
     import: '导入',
     addTitle: '添加验证码',
+    editTitle: '编辑验证码',
+    editRecoveryTitle: '编辑恢复代码',
+    edit: '编辑',
     fieldLabel: '名称',
     labelPh: '例如 GitHub',
     fieldSecret: '密钥 (Secret)',
@@ -154,6 +160,7 @@ let items = [];
 let recoveryItems = [];
 let currentTab = 'codes';
 let editingId = null;
+let editingRecoveryId = null;
 let confirmCallback = null;
 
 function ringSvg(fraction, sec) {
@@ -191,6 +198,7 @@ async function render() {
       </div>
       <div class="code">------</div>
       <button class="qr" title="QR Code">▦</button>
+      <button class="edit" title="Edit">✎</button>
       <button class="del" title="Delete">✕</button>
     `;
     div.querySelector('.name').textContent = it.name;
@@ -201,6 +209,10 @@ async function render() {
     div.querySelector('.qr').addEventListener('click', (e) => {
       e.stopPropagation();
       showQr(it);
+    });
+    div.querySelector('.edit').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openEdit(it);
     });
     div.querySelector('.del').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -229,11 +241,16 @@ function renderRecovery() {
         <div class="name"></div>
         <div class="meta"></div>
       </div>
+      <button class="edit" title="Edit">✎</button>
       <button class="del" title="Delete">✕</button>
     `;
     div.querySelector('.name').textContent = rc.name;
     div.querySelector('.meta').textContent = rc.codes.split(/\s+/).filter(Boolean).length + ' codes';
     div.addEventListener('click', () => copyRecovery(rc));
+    div.querySelector('.edit').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openEditRecovery(rc);
+    });
     div.querySelector('.del').addEventListener('click', (e) => {
       e.stopPropagation();
       askDeleteRecovery(rc);
@@ -323,6 +340,17 @@ function openAdd() {
   document.getElementById('dialogAdd').hidden = false;
 }
 
+function openEdit(it) {
+  editingId = it.id;
+  document.getElementById('addTitle').textContent = t('editTitle');
+  document.getElementById('inLabel').value = it.name || '';
+  document.getElementById('inSecret').value = it.secret || '';
+  document.getElementById('inAlgo').value = it.algorithm || 'SHA-1';
+  document.getElementById('inDigits').value = String(it.digits || 6);
+  document.getElementById('inPeriod').value = String(it.period || 30);
+  document.getElementById('dialogAdd').hidden = false;
+}
+
 function closeModal(id) {
   document.getElementById(id).hidden = true;
 }
@@ -345,14 +373,15 @@ document.getElementById('btnSave').addEventListener('click', async () => {
     };
   } else {
     const secret = secretInput.replace(/[\s]/g, '');
-    if (!secret) { showToast(t('secretRequired')); return; }
+    const orig = editingId ? items.find(x => x.id === editingId) : null;
+    if (!secret && !orig) { showToast(t('secretRequired')); return; }
     entry = {
-      name: labelInput || t('nameDefault'),
-      secret,
+      name: labelInput || (orig && orig.name) || t('nameDefault'),
+      secret: secret || (orig && orig.secret) || '',
       algorithm: document.getElementById('inAlgo').value,
       digits: parseInt(document.getElementById('inDigits').value, 10),
       period: parseInt(document.getElementById('inPeriod').value, 10) || 30,
-      issuer: '',
+      issuer: orig ? (orig.issuer || '') : '',
     };
   }
 
@@ -531,8 +560,11 @@ function showToast(msg) {
 /* ── 事件绑定 ── */
 document.getElementById('btnAdd').addEventListener('click', () => {
   if (currentTab === 'recovery') {
+    editingRecoveryId = null;
     document.getElementById('inRecoveryName').value = '';
     document.getElementById('inRecoveryCodes').value = '';
+    const titleEl = document.querySelector('#dialogRecovery [data-i18n="addRecoveryTitle"]');
+    if (titleEl) titleEl.textContent = t('addRecoveryTitle');
     document.getElementById('dialogRecovery').hidden = false;
   } else {
     openAdd();
@@ -540,16 +572,32 @@ document.getElementById('btnAdd').addEventListener('click', () => {
 });
 document.getElementById('tabCodes').addEventListener('click', () => switchTab('codes'));
 document.getElementById('tabRecovery').addEventListener('click', () => switchTab('recovery'));
+
+function openEditRecovery(rc) {
+  editingRecoveryId = rc.id;
+  document.getElementById('inRecoveryName').value = rc.name || '';
+  document.getElementById('inRecoveryCodes').value = rc.codes || '';
+  const titleEl = document.querySelector('#dialogRecovery [data-i18n="addRecoveryTitle"]');
+  if (titleEl) titleEl.textContent = t('editRecoveryTitle');
+  document.getElementById('dialogRecovery').hidden = false;
+}
+
 document.getElementById('btnSaveRecovery').addEventListener('click', async () => {
   const name = document.getElementById('inRecoveryName').value.trim();
   const codes = document.getElementById('inRecoveryCodes').value.trim();
   if (!name) { showToast(t('secretRequired')); return; }
   if (!codes) { showToast(t('importEmpty')); return; }
-  recoveryItems.push({
-    id: 'rc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-    name,
-    codes,
-  });
+  const idx = editingRecoveryId ? recoveryItems.findIndex(x => x.id === editingRecoveryId) : -1;
+  if (idx >= 0) {
+    recoveryItems[idx] = { ...recoveryItems[idx], name, codes };
+  } else {
+    recoveryItems.push({
+      id: 'rc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      name,
+      codes,
+    });
+  }
+  editingRecoveryId = null;
   await saveRecovery(recoveryItems);
   document.getElementById('dialogRecovery').hidden = true;
   renderRecovery();
