@@ -83,7 +83,7 @@ MIT
 
 ## 🙏 第三方库
 
-- [jsQR](https://github.com/cozmo/jsQR) — 二维码识别（Apache-2.0）
+- [jsQR](https://github.com/cozmo/jsQR) — 二维码识别（MIT + NO CLAUDE License (MITNC-1.0)）
 - [qrcodejs](https://github.com/davidshimjs/qrcodejs) — 二维码生成（MIT）
 
 > 两个库均为原样引入，未修改。TOTP 算法为自研（Web Crypto + RFC 6238）。
